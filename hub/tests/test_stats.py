@@ -31,13 +31,20 @@ def test_stats_counts_done_tasks(client, raw_db):
 
 
 def test_stats_counts_minutes_studied(client, raw_db):
-    today = datetime.now(IST).date().isoformat()
     now = datetime.now(IST)
+    today = now.date().isoformat()
+    # Sessions are attributed to their started_at day. Build a 40-minute
+    # session fully inside "today" (start at midnight) so this stays correct
+    # even in the first minutes after midnight, when now-40min would land on
+    # the previous day. Right after midnight the end may be a few minutes in
+    # the future; stats counts ended sessions by duration regardless.
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    start = day_start
+    end = day_start + timedelta(minutes=40)
     raw_db.execute(
         "INSERT INTO sessions(started_at, ended_at, device, status, last_heartbeat)"
         " VALUES (?, ?, ?, 'ended', ?)",
-        ((now - timedelta(minutes=40)).isoformat(), now.isoformat(), "l2",
-         now.isoformat()),
+        (start.isoformat(), end.isoformat(), "l2", end.isoformat()),
     )
     raw_db.commit()
     r = client.get(f"/api/stats/daily?from={today}&to={today}")

@@ -59,10 +59,14 @@ def test_stale_session_reaped_as_interrupted(client, raw_db, auth):
 
 def test_record_offline_session_counted(client, auth):
     now = datetime.now(db.IST)
+    # the widget attributes sessions by started_at's day, so the window must
+    # sit inside "today" — right after midnight, now-30min would fall on the
+    # previous day and not count toward today.
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     body = {
         "device": "laptop2",
-        "started_at": (now - timedelta(minutes=30)).isoformat(),
-        "ended_at": now.isoformat(),
+        "started_at": day_start.isoformat(),
+        "ended_at": (day_start + timedelta(minutes=30)).isoformat(),
     }
     r = client.post("/api/sessions/record", json=body, headers=auth)
     assert r.status_code == 201
