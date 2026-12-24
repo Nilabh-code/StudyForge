@@ -55,9 +55,11 @@ restore_resolv() {
 apply() {
   mkdir -p "$STATEDIR"
   backup_resolv
-  # systemd-resolved's nss module bypasses /etc/resolv.conf entirely; stop it
-  # so lookups fall through to the dns module -> our allowlist resolver
+  # systemd-resolved's nss module bypasses /etc/resolv.conf entirely, and its
+  # varlink socket re-activates the service on demand; stop both so lookups
+  # fall through to the dns module -> our allowlist resolver
   if systemctl is-active --quiet systemd-resolved; then
+    systemctl stop systemd-resolved-varlink.socket systemd-resolved-monitor.socket 2>/dev/null || true
     systemctl stop systemd-resolved
     touch "$STATEDIR/resolved-was-active"
   fi
@@ -74,6 +76,7 @@ remove() {
   restore_resolv
   if [ -f "$STATEDIR/resolved-was-active" ]; then
     systemctl start systemd-resolved 2>/dev/null || true
+    systemctl start systemd-resolved-varlink.socket systemd-resolved-monitor.socket 2>/dev/null || true
     rm -f "$STATEDIR/resolved-was-active"
   fi
   rm -f "$LOCK"
