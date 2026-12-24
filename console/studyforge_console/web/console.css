@@ -1,17 +1,16 @@
-/* StudyForge console — PAPER palette: cream halftone, ink borders, hard shadows, forge orange. */
+/* StudyForge console — MONOCHROME: white, black, clean, minimal. */
 :root {
-  --paper: #FAF3E7;
-  --ink: #141414;
-  --accent: #F0561D;
+  --paper: #FFFFFF;
+  --ink: #111111;
+  --accent: #111111;
   --card: #FFFFFF;
+  --muted: #666666;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   background: var(--paper);
-  background-image: radial-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 1.5px);
-  background-size: 14px 14px;
   color: var(--ink);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   min-height: 100vh;
@@ -20,7 +19,7 @@ body {
 .sticker {
   background: var(--card);
   border: 2px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
   border-radius: 6px;
 }
 
@@ -37,7 +36,7 @@ body {
   font-size: 22px;
   letter-spacing: 2px;
 }
-.brand span { color: var(--accent); }
+.brand span { color: var(--ink); }
 
 .badge {
   font-size: 12px;
@@ -46,8 +45,8 @@ body {
   border: 2px solid var(--ink);
   border-radius: 999px;
 }
-.badge.ok { background: #DFF3D5; }
-.badge.warn { background: #FFE2B8; }
+.badge.ok { background: var(--ink); color: #FFFFFF; }
+.badge.warn { background: var(--card); color: var(--ink); border-style: dashed; }
 
 main {
   display: grid;
@@ -76,16 +75,16 @@ h2 {
   transition: transform 0.05s ease;
 }
 .task:hover { transform: translate(-1px, -1px); }
-.task.selected { outline: 3px solid var(--accent); }
-.task.done { opacity: 0.55; cursor: default; }
+.task.selected { outline: 3px solid var(--ink); }
+.task.done { opacity: 0.45; cursor: default; }
 
 .task-title { font-weight: 800; font-size: 16px; }
 .task-meta { font-size: 12px; margin-top: 4px; font-family: ui-monospace, monospace; }
-.task-status { font-size: 11px; font-weight: 900; color: var(--accent); margin-top: 4px; }
+.task-status { font-size: 11px; font-weight: 900; color: var(--ink); margin-top: 4px; }
 
 .timer-panel { text-align: center; padding: 32px 20px; position: sticky; top: 18px; }
 
-.muted { color: #5a5348; font-size: 13px; }
+.muted { color: var(--muted); font-size: 13px; }
 
 .timer {
   font-family: ui-monospace, "Cascadia Mono", monospace;
@@ -110,7 +109,7 @@ h2 {
   cursor: pointer;
 }
 .btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
-.btn.accent { background: var(--accent); color: #fff; }
+.btn.accent { background: var(--ink); color: #FFFFFF; }
 
 .hidden { display: none; }
 

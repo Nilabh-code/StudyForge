@@ -5,27 +5,22 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// StudyForge bar widget — rugged tactical study HUD.
-// Same visual language as deadshot-bar: dark panel, forge-orange accents,
-// hard offset shadows, hazard separators, corner brackets, scanlines.
-// Bar icon: click -> popup card with today's progress bar + session ETA.
+// StudyForge bar widget — monochrome study HUD.
+// White student glyph on the bar; click -> clean white/black popup card with
+// today's progress bar, session/next-task ETA and the task list.
 BarWidget {
   id: root
   moduleName: "nilabh.studyforge"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  // ---- palette (matches deadshot-bar) ----
-  readonly property color accent:    "#f0561d"
-  readonly property color accentHi:  "#ff6a2b"
-  readonly property color panelBg:   "#101014"
-  readonly property color panelBg2:  "#16161c"
-  readonly property color tileBg:    "#1a1a21"
-  readonly property color tileEdge:  "#2c2c34"
-  readonly property color ink:       "#ece7df"
-  readonly property color inkDim:    "#8a8a92"
-  readonly property color ok:        "#58c470"
-  readonly property color danger:    "#e05252"
+  // ---- monochrome palette ----
+  readonly property color ink:       "#111111"
+  readonly property color inkDim:    "#666666"
+  readonly property color inkFaint:  "#999999"
+  readonly property color panelBg:   "#FFFFFF"
+  readonly property color track:     "#E8E8E8"
+  readonly property color barText:   "#FFFFFF"   // the bar icon
 
   // ---- config ----
   readonly property string hubUrl: "http://pi.tailcb8887.ts.net:8350"
@@ -46,8 +41,7 @@ BarWidget {
 
   function close() { popupOpen = false }
 
-  // ---- polling: 30 s idle (just enough to colour the bar icon),
-  //      5 s while the popup is open ----
+  // ---- polling: 30 s idle, 5 s while the popup is open ----
   Timer {
     interval: root.popupOpen ? 5000 : 30000
     running: true
@@ -122,15 +116,13 @@ BarWidget {
     Qt.openUrlExternally(hubUrl + "/manage")
   }
 
-  // ---- bar icon: the student glyph ----
+  // ---- bar icon: white student glyph ----
   WidgetButton {
     id: button
     anchors.fill: parent
     bar: root.bar
     text: "\u{F1A20}"   // md-account_school
-    foreground: root.live ? root.accent : root.inkDim
-    activeColor: root.accentHi
-    active: root.live
+    foreground: root.barText
     tooltipText: root.live
       ? strings.t("tooltip_live")
       : (root.hubUp ? strings.t("tooltip_idle") : strings.t("tooltip_hub_down"))
@@ -143,30 +135,22 @@ BarWidget {
     }
   }
 
-  // ---- popup: rugged tactical panel ----
+  // ---- popup: clean white/black card ----
   PopupCard {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
-    borderColor: root.accent
+    borderColor: root.ink
     contentWidth: popup.fittedContentWidth(Style.space(330))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
-    // dark interior covering the themed card background + padding ring
+    // white interior covering the themed card background + padding ring
     Rectangle {
       anchors.fill: parent
       anchors.margins: -popup.padding
       color: root.panelBg
-    }
-
-    CornerBrackets {
-      anchors.fill: parent
-      anchors.margins: -popup.padding + 5
-      bracketsColor: root.accent
-      opacity: 0.85
-      z: 6
     }
 
     ColumnLayout {
@@ -183,7 +167,7 @@ BarWidget {
         Text {
           textFormat: Text.PlainText
           text: "\u{F1A20}"   // student glyph
-          color: root.accent
+          color: root.ink
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
         }
@@ -207,41 +191,32 @@ BarWidget {
                       : strings.t("status_ok"))
                   : strings.t("status_ok"))
               : strings.t("status_hub_down")
-            color: root.hubUp ? root.inkDim : root.danger
+            color: root.hubUp ? root.inkDim : root.inkFaint
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.letterSpacing: 1
           }
         }
         Item { Layout.fillWidth: true }
-        // status LED — pulsing orange when a session is live
+        // status LED — pulsing black when a session is live
         Rectangle {
           width: 8; height: 8; radius: 4
-          color: root.live ? root.accent : (root.hubUp ? root.ok : root.danger)
+          color: root.hubUp ? root.ink : root.inkFaint
           SequentialAnimation on opacity {
             loops: Animation.Infinite
             running: root.live
-            NumberAnimation { from: 1; to: 0.3; duration: 800; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 0.3; to: 1; duration: 800; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: 1; to: 0.25; duration: 800; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: 0.25; to: 1; duration: 800; easing.type: Easing.InOutQuad }
           }
         }
       }
 
-      // hazard-stripe separator
-      Canvas {
+      // thin divider
+      Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 6
-        onPaint: {
-          var ctx = getContext("2d")
-          ctx.clearRect(0, 0, width, height)
-          ctx.fillStyle = root.panelBg2
-          ctx.fillRect(0, 0, width, height)
-          ctx.strokeStyle = root.accent
-          ctx.lineWidth = 3
-          for (var x = -8; x < width + 8; x += 10) {
-            ctx.beginPath(); ctx.moveTo(x, height); ctx.lineTo(x + height, 0); ctx.stroke()
-          }
-        }
+        implicitHeight: 1
+        color: root.ink
+        opacity: 0.15
       }
 
       // ===== hub down =====
@@ -249,7 +224,7 @@ BarWidget {
         visible: !root.hubUp
         textFormat: Text.PlainText
         text: strings.t("status_hub_down")
-        color: root.danger
+        color: root.ink
         font.family: Style.font.family
         font.pixelSize: Style.font.body
         wrapMode: Text.WordWrap
@@ -278,7 +253,7 @@ BarWidget {
           Text {
             textFormat: Text.PlainText
             text: root.fmtMins(widget.studied_minutes_today || 0) + " " + strings.t("studied_label")
-            color: root.accent
+            color: root.ink
             font.family: Style.font.family
             font.pixelSize: Style.font.body
             font.bold: true
@@ -291,34 +266,23 @@ BarWidget {
           implicitHeight: 18
           Rectangle {
             anchors.fill: parent
-            color: root.tileBg
-            border.color: root.tileEdge
-            border.width: 1
+            color: root.track
+            border.color: root.ink
+            border.width: 2
           }
           Rectangle {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.left: parent.left
+            anchors.margins: 2
             width: {
               var studied = Number(root.widget.studied_minutes_today) || 0
               var planned = Number(root.widget.planned_minutes_today) || 0
               var frac = planned > 0 ? Math.min(1, studied / planned) : (studied > 0 ? 1 : 0)
-              return Math.round(frac * parent.width)
+              return Math.round(frac * (parent.width - 4))
             }
-            color: root.accent
+            color: root.ink
             Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-          }
-          // tick marks every 25%
-          Repeater {
-            model: 3
-            delegate: Rectangle {
-              width: 1
-              anchors.top: parent.top
-              anchors.bottom: parent.bottom
-              x: parent.width * (index + 1) / 4
-              color: "#000000"
-              opacity: 0.35
-            }
           }
         }
 
@@ -332,7 +296,7 @@ BarWidget {
         }
       }
 
-      // ===== ETA tile =====
+      // ===== ETA section =====
       ColumnLayout {
         visible: root.hubUp
         spacing: Style.space(4)
@@ -346,7 +310,7 @@ BarWidget {
           Text {
             textFormat: Text.PlainText
             text: strings.t("eta_live")
-            color: root.accent
+            color: root.ink
             font.family: Style.font.family
             font.pixelSize: Style.font.body
             font.bold: true
@@ -409,7 +373,7 @@ BarWidget {
                 if (tgt === null) return "--:--"
                 return root.tick >= 0 ? root.fmtDur(tgt - root.hubNow()) : "--:--"
               }
-              color: root.accent
+              color: root.ink
               font.family: Style.font.family
               font.pixelSize: Style.font.title
               font.bold: true
@@ -458,8 +422,8 @@ BarWidget {
         Rectangle {
           Layout.fillWidth: true
           implicitHeight: 1
-          color: root.accent
-          opacity: 0.5
+          color: root.ink
+          opacity: 0.15
         }
 
         Repeater {
@@ -472,7 +436,7 @@ BarWidget {
             Text {
               textFormat: Text.PlainText
               text: st === "done" ? "\u{2713}" : (st === "open" ? "\u{25CB}" : "\u{2715}")
-              color: st === "done" ? root.ok : (st === "open" ? root.inkDim : root.danger)
+              color: st === "open" ? root.inkFaint : root.ink
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
@@ -507,10 +471,10 @@ BarWidget {
           visible: root.hubUp && (widget.tasks_today || []).length === 0
           textFormat: Text.PlainText
           text: strings.t("no_tasks")
-          color: root.inkDim
+          color: root.inkFaint
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
-          opacity: 0.7
+          opacity: 0.8
         }
       }
 
@@ -519,45 +483,13 @@ BarWidget {
         visible: root.hubUp
         textFormat: Text.PlainText
         text: strings.t("manage_hint").arg(root.hubUrl + "/manage")
-        color: root.inkDim
+        color: root.inkFaint
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
-        opacity: 0.5
+        opacity: 0.7
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
       }
     }
-
-    // scanline + diagonal-stripe texture over the whole panel
-    Canvas {
-      anchors.fill: parent
-      z: 20
-      opacity: 0.55
-      onPaint: {
-        var ctx = getContext("2d")
-        ctx.clearRect(0, 0, width, height)
-        ctx.fillStyle = "rgba(0,0,0,0.16)"
-        for (var y = 0; y < height; y += 3) ctx.fillRect(0, y, width, 1)
-        ctx.strokeStyle = "rgba(255,255,255,0.02)"
-        ctx.lineWidth = 1
-        for (var x = -height; x < width; x += 26) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + height, height); ctx.stroke()
-        }
-      }
-    }
-  }
-
-  // ---- corner reticle brackets (FPS HUD) ----
-  component CornerBrackets: Item {
-    property color bracketsColor: "#f0561d"
-
-    Rectangle { x: 0; y: 0; width: 14; height: 2; color: bracketsColor }
-    Rectangle { x: 0; y: 0; width: 2; height: 14; color: bracketsColor }
-    Rectangle { x: parent.width - 14; y: 0; width: 14; height: 2; color: bracketsColor }
-    Rectangle { x: parent.width - 2; y: 0; width: 2; height: 14; color: bracketsColor }
-    Rectangle { x: 0; y: parent.height - 2; width: 14; height: 2; color: bracketsColor }
-    Rectangle { x: 0; y: parent.height - 14; width: 2; height: 14; color: bracketsColor }
-    Rectangle { x: parent.width - 14; y: parent.height - 2; width: 14; height: 2; color: bracketsColor }
-    Rectangle { x: parent.width - 2; y: parent.height - 14; width: 2; height: 14; color: bracketsColor }
   }
 }

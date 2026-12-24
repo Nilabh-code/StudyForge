@@ -1,18 +1,18 @@
-/* StudyForge shared PAPER styles: cream halftone, ink borders, hard shadows, forge orange. */
+/* StudyForge shared MONOCHROME styles: white, black, clean, minimal. */
 :root {
-  --paper: #FAF3E7;
-  --ink: #141414;
-  --accent: #F0561D;
+  --paper: #FFFFFF;
+  --ink: #111111;
+  --accent: #111111;
   --card: #FFFFFF;
-  --blue: #2F6FED;
+  --gray: #999999;
+  --muted: #666666;
+  --track: #E8E8E8;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   background: var(--paper);
-  background-image: radial-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 1.5px);
-  background-size: 14px 14px;
   color: var(--ink);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   min-height: 100vh;
@@ -22,7 +22,7 @@ body {
 .sticker {
   background: var(--card);
   border: 2px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
   border-radius: 6px;
 }
 
@@ -33,8 +33,8 @@ header.sticker {
   padding: 14px 22px;
 }
 .brand { font-weight: 900; font-size: 24px; letter-spacing: 2px; }
-.brand span { color: var(--accent); }
-.sub { font-size: 12px; color: #5a5348; margin-top: 2px; }
+.brand span { color: var(--ink); }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
 h2 {
   font-size: 13px; text-transform: uppercase; letter-spacing: 2px;
@@ -46,13 +46,16 @@ h2 {
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .card { padding: 16px; text-align: center; }
 .card .big { font-size: 40px; font-weight: 900; font-family: ui-monospace, monospace; }
-.card .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; color: #5a5348; }
-.card.accent .big { color: var(--accent); }
+.card .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; color: var(--muted); }
+/* monochrome accent = inverted black card */
+.card.accent { background: var(--ink); }
+.card.accent .big { color: #FFFFFF; }
+.card.accent .lbl { color: #BBBBBB; }
 
 .chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 10px; }
 .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-.bar { width: 100%; max-width: 34px; background: var(--accent); border: 2px solid var(--ink); min-height: 2px; }
-.bar.blue { background: var(--blue); }
+.bar { width: 100%; max-width: 34px; background: var(--ink); border: 2px solid var(--ink); min-height: 2px; }
+.bar.blue { background: var(--gray); border-color: var(--gray); }
 .bar-label { font-size: 9px; font-family: ui-monospace, monospace; }
 .legend { display: flex; gap: 18px; font-size: 11px; margin-top: 10px; }
 .legend .sw { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--ink); margin-right: 5px; vertical-align: -2px; }
@@ -63,20 +66,20 @@ input, select, textarea, button {
 }
 button { font-weight: 800; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); }
 button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-button.accent { background: var(--accent); color: #fff; }
+button.accent { background: var(--ink); color: #FFFFFF; }
 
 form.row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 form.row input, form.row select { flex: 1; min-width: 120px; }
 
 .list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
 .item { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.item .meta { font-size: 11px; color: #5a5348; font-family: ui-monospace, monospace; }
+.item .meta { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
 .item .title { font-weight: 700; }
 .tag { font-size: 10px; font-weight: 900; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 999px; }
-.tag.done { background: #DFF3D5; }
-.tag.open { background: #FFE2B8; }
-.tag.wrong { background: #FFD3C4; }
-.tag.difficult { background: #D9E4FF; }
+.tag.done { background: var(--ink); color: #FFFFFF; }
+.tag.open { background: var(--card); color: var(--ink); }
+.tag.wrong { background: var(--gray); border-color: var(--gray); color: #FFFFFF; }
+.tag.difficult { background: var(--card); color: var(--ink); border-style: dashed; }
 
-.muted { color: #5a5348; font-size: 13px; }
+.muted { color: var(--muted); font-size: 13px; }
 .hidden { display: none; }
