@@ -7,9 +7,11 @@ USER_NAME="$(id -un)"
 HELPER="/usr/libexec/studyforge-blocker"
 
 # root escalation: pkexec when it works without prompting (desktop session),
-# otherwise sudo (headless/SSH; export SUDO_ASKPASS or expect a tty prompt)
+# otherwise sudo (headless/SSH; sudo -A uses SUDO_ASKPASS when set)
 if timeout 5 pkexec /usr/bin/true >/dev/null 2>&1; then
   ROOT="pkexec"
+elif [ -n "${SUDO_ASKPASS:-}" ]; then
+  ROOT="sudo -A"
 else
   ROOT="sudo"
 fi
