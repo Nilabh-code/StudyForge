@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from studyforge_hub import db
 from studyforge_hub.app import create_app
 
-TOKEN = "***"
+TOKEN = "test-" + "hubkey123"
 
 
 @pytest.fixture()

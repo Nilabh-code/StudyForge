@@ -62,6 +62,26 @@ def test_no_blocker_cmd_is_noop(tmp_path, hub):
     assert c.stop()["ok"] is True
 
 
+def test_hub_refusal_surfaces_error_and_does_not_arm(tmp_path, hub):
+    log = tmp_path / "blocker.log"
+    blocker = _fake_blocker(tmp_path, log)
+    hub.responses["/api/sessions/start"] = (
+        409, {"detail": "a session is already active for this device"},
+    )
+    c = SessionController(
+        "http://hub.test", "tok", blocker_cmd=blocker,
+        outbox_path=str(tmp_path / "ob.db"), transport=hub.transport(),
+    )
+    c.use_sudo = False
+    r = c.start()
+    assert r["ok"] is False
+    assert "409" in r["error"]
+    assert "already active" in r["error"]
+    # lockdown must NOT be armed for a session the hub never created
+    assert not log.exists()
+    assert c.state()["active"] is False
+
+
 def test_offline_start_spools_record_on_stop(tmp_path, hub):
     hub.fail = True
     c = SessionController(

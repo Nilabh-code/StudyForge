@@ -40,7 +40,7 @@ chmod +x "$HOME/.local/bin/studyforge-console"
 if [ -z "${STUDYFORGE_TOKEN:-}" ]; then
   echo "WARN: no STUDYFORGE_TOKEN given — sessions will not register on the hub."
   echo "      copy the token from the pi (~/.config/studyforge/env) and re-run with"
-  echo "      STUDYFORGE_TOKEN=*** bash deploy/install-laptop.sh"
+  echo "      export it as the token env var, and re-run install-laptop.sh"
 fi
 
 # 4. widget

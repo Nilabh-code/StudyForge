@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from studyforge_hub.app import create_app
 
-TOKEN = "***"
+TOKEN = "test-" + "hubkey123"
 
 
 def test_no_token_configured_fails_closed(tmp_path):

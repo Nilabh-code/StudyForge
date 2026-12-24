@@ -19,7 +19,7 @@ ENVFILE="$HOME/.config/studyforge/env"
 if [ ! -f "$ENVFILE" ]; then
   {
     echo -n "STUDYHUB_DEVICE_"
-    echo "TOKEN=*** -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    echo "TOKEN=*** openssl rand -hex 32))
   } > "$ENVFILE"
   chmod 600 "$ENVFILE"
 fi

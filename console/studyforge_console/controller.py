@@ -102,18 +102,28 @@ class SessionController:
             r = self._post(
                 "/api/sessions/start", {"device": self.device, "task_id": task_id}
             )
-            offline = r is None
-            if r is not None and r.status_code == 201:
-                self.session_id = r.json()["id"]
-            elif offline:
+            if r is not None and r.status_code != 201:
+                # hub reachable but refused (bad token, device already has an
+                # active session, ...) — surface it instead of arming the
+                # lockdown for a session the hub does not know about
+                detail = ""
+                try:
+                    detail = str(r.json().get("detail", ""))[:120]
+                except Exception:
+                    pass
+                suffix = f": {detail}" if detail else ""
+                return {"ok": False, "error": f"hub refused start ({r.status_code}){suffix}"}
+            if r is None:
                 self._offline = {"task_id": task_id}
+            else:
+                self.session_id = r.json()["id"]
             self.started_at = datetime.now(IST).isoformat()
             self._touch_heartbeat()
             self._blocker("apply")
             self._stop_evt.clear()
             self._thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
             self._thread.start()
-            return {"ok": True, "session_id": self.session_id, "offline": offline}
+            return {"ok": True, "session_id": self.session_id, "offline": r is None}
 
     def _heartbeat_loop(self) -> None:
         while not self._stop_evt.wait(HEARTBEAT_INTERVAL):
