@@ -1,0 +1,122 @@
+/* StudyForge console — PAPER palette: cream halftone, ink borders, hard shadows, forge orange. */
+:root {
+  --paper: #FAF3E7;
+  --ink: #141414;
+  --accent: #F0561D;
+  --card: #FFFFFF;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  background-image: radial-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 1.5px);
+  background-size: 14px 14px;
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+.sticker {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  border-radius: 6px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 24px;
+  padding: 12px 20px;
+}
+
+.brand {
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+.brand span { color: var(--accent); }
+
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+.badge.ok { background: #DFF3D5; }
+.badge.warn { background: #FFE2B8; }
+
+main {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+  padding: 6px 24px 24px;
+  align-items: start;
+}
+
+.panel { padding: 20px; }
+
+h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+}
+
+.tasklist { display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow-y: auto; }
+
+.task {
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: transform 0.05s ease;
+}
+.task:hover { transform: translate(-1px, -1px); }
+.task.selected { outline: 3px solid var(--accent); }
+.task.done { opacity: 0.55; cursor: default; }
+
+.task-title { font-weight: 800; font-size: 16px; }
+.task-meta { font-size: 12px; margin-top: 4px; font-family: ui-monospace, monospace; }
+.task-status { font-size: 11px; font-weight: 900; color: var(--accent); margin-top: 4px; }
+
+.timer-panel { text-align: center; padding: 32px 20px; position: sticky; top: 18px; }
+
+.muted { color: #5a5348; font-size: 13px; }
+
+.timer {
+  font-family: ui-monospace, "Cascadia Mono", monospace;
+  font-size: 72px;
+  font-weight: 900;
+  margin: 18px 0 24px;
+  letter-spacing: 2px;
+}
+
+.controls { display: flex; gap: 14px; justify-content: center; }
+
+.btn {
+  font: inherit;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 1px;
+  padding: 14px 28px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  box-shadow: 6px 6px 0 var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+.btn.accent { background: var(--accent); color: #fff; }
+
+.hidden { display: none; }
+
+#offlinehint { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; }
+  .timer { font-size: 48px; }
+}

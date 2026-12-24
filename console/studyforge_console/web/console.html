@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyForge</title>
+<link rel="stylesheet" href="/console.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar sticker">
+    <div class="brand">STUDY<span>FORGE</span></div>
+    <div id="netbadge" class="badge ok">hub online</div>
+  </header>
+
+  <main>
+    <section class="panel" id="tasks-panel">
+      <h2>today's grind</h2>
+      <div id="tasklist" class="tasklist"></div>
+      <p id="notasks" class="muted hidden">no tasks yet — add them from the manage page on the pi</p>
+    </section>
+
+    <section class="panel timer-panel">
+      <div id="sessioninfo" class="muted">pick a task, then start</div>
+      <div id="timer" class="timer">00:00:00</div>
+      <div class="controls">
+        <button id="startbtn" class="btn accent">START STUDY</button>
+        <button id="stopbtn" class="btn hidden">STOP</button>
+      </div>
+      <div id="offlinehint" class="muted hidden">offline — this session will sync when the hub is back</div>
+    </section>
+  </main>
+</div>
+
+<script>
+let state = null;
+let selectedTask = null;
+let tickHandle = null;
+
+const $ = (id) => document.getElementById(id);
+
+async function jget(url) {
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; }
+  catch (e) { return null; }
+}
+
+function fmtHMS(seconds) {
+  const h = String(Math.floor(seconds / 3600)).padStart(2, "0");
+  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+  const s = String(seconds % 60).padStart(2, "0");
+  return h + ":" + m + ":" + s;
+}
+
+function renderTasks(tasks) {
+  const list = $("tasklist");
+  list.innerHTML = "";
+  $("notasks").classList.toggle("hidden", tasks.length > 0);
+  for (const t of tasks) {
+    const div = document.createElement("div");
+    div.className = "task sticker" + (t.status !== "open" ? " done" : "") +
+                   (selectedTask && selectedTask.id === t.id ? " selected" : "");
+    const start = (t.planned_start || "").slice(11, 16);
+    div.innerHTML =
+      '<div class="task-title">' + escapeHtml(t.title) + "</div>" +
+      '<div class="task-meta">' + escapeHtml(start) + " &middot; " + t.planned_minutes + "m" +
+      (t.subject ? " &middot; " + escapeHtml(t.subject) : "") + "</div>" +
+      (t.status !== "open" ? '<div class="task-status">' + t.status.toUpperCase() + "</div>" : "");
+    if (t.status === "open") {
+      div.onclick = () => { selectedTask = t; renderTasks(tasks); };
+    }
+    list.appendChild(div);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function renderState(st) {
+  state = st;
+  const active = st && st.active;
+  $("startbtn").classList.toggle("hidden", active);
+  $("stopbtn").classList.toggle("hidden", !active);
+  $("offlinehint").classList.toggle("hidden", !(st && st.offline));
+  $("netbadge").textContent = (st && st.outbox_pending > 0) ? "hub syncing (" + st.outbox_pending + " queued)" : "hub online";
+  $("netbadge").className = "badge " + ((st && st.outbox_pending > 0) ? "warn" : "ok");
+
+  if (active && st.started_at) {
+    const startSec = new Date(st.started_at).getTime() / 1000;
+    const run = () => {
+      const secs = Math.max(0, Math.floor(Date.now() / 1000 - startSec));
+      $("timer").textContent = fmtHMS(secs);
+      $("sessioninfo").textContent = selectedTask ? selectedTask.title : "studying";
+    };
+    run();
+    if (!tickHandle) tickHandle = setInterval(run, 1000);
+  } else {
+    if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+    $("timer").textContent = "00:00:00";
+    $("sessioninfo").textContent = selectedTask ? ("ready: " + selectedTask.title) : "pick a task, then start";
+  }
+}
+
+async function refresh() {
+  const [tasks, st] = await Promise.all([jget("/api/today"), jget("/api/state")]);
+  if (tasks) renderTasks(tasks.tasks || []);
+  if (st) renderState(st);
+}
+
+$("startbtn").onclick = async () => {
+  await fetch("/api/session/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task_id: selectedTask ? selectedTask.id : null }),
+  });
+  refresh();
+};
+
+$("stopbtn").onclick = async () => {
+  await fetch("/api/session/end", { method: "POST" });
+  refresh();
+};
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
