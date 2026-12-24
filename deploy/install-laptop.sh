@@ -16,7 +16,7 @@ if [ ! -x console/.venv/bin/python ]; then
 fi
 uv pip install -q -e console --python console/.venv/bin/python
 
-# 3. launcher
+# 3. launcher (hub url + optional device token baked in)
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/studyforge-console" <<EOF
 #!/usr/bin/env bash
@@ -24,7 +24,8 @@ set -euo pipefail
 URL="http://127.0.0.1:8351"
 if ! curl -sf "\$URL/api/state" >/dev/null 2>&1; then
   cd "$HERE"
-  STUDYFORGE_HUB_URL="$HUB_URL" nohup console/.venv/bin/python -m studyforge_console \
+  STUDYFORGE_HUB_URL="$HUB_URL" STUDYFORGE_TOKEN="${STUDYFORGE_TOKEN:-}" \
+    nohup console/.venv/bin/python -m studyforge_console \
     >"\$HOME/.local/state/studyforge/console.log" 2>&1 &
   for _ in \$(seq 1 20); do
     curl -sf "\$URL/api/state" >/dev/null 2>&1 && break
@@ -36,6 +37,11 @@ sleep 1
 hyprctl keyword windowrulev2 "fullscreen, title:^(StudyForge)\$" >/dev/null 2>&1 || true
 EOF
 chmod +x "$HOME/.local/bin/studyforge-console"
+if [ -z "${STUDYFORGE_TOKEN:-}" ]; then
+  echo "WARN: no STUDYFORGE_TOKEN given — sessions will not register on the hub."
+  echo "      copy the token from the pi (~/.config/studyforge/env) and re-run with"
+  echo "      STUDYFORGE_TOKEN=*** bash deploy/install-laptop.sh"
+fi
 
 # 4. widget
 bash "$HERE/widget/install-widget.sh" "$HUB_URL"
