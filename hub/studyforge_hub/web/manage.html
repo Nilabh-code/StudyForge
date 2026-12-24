@@ -13,19 +13,9 @@
       <div class="brand">STUDY<span>FORGE</span></div>
       <div class="sub">task + note management</div>
     </div>
-    <button id="logout" class="hidden">log out</button>
   </header>
 
-  <section class="panel sticker" id="login-panel">
-    <h2>device token</h2>
-    <form class="row" id="login-form">
-      <input type="password" id="token-input" placeholder="STUDYHUB_DEVICE_TOKEN" required>
-      <button type="submit" class="accent">unlock</button>
-    </form>
-    <p class="muted">the token lives in ~/.config/studyforge/env on the pi</p>
-  </section>
-
-  <div id="app-area" class="hidden" style="display:flex;flex-direction:column;gap:24px">
+  <div id="app-area" style="display:flex;flex-direction:column;gap:24px">
     <section class="panel sticker">
       <h2>add task</h2>
       <form class="row" id="task-form">
@@ -60,9 +50,8 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let token = sessio…tem("sf_token") || "";
 
-function headers() { return { "Authorization": "***" + token, "Content-Type": "application/json" }; }
+function headers() { return { "Content-Type": "application/json" }; }
 
 async function jget(url) {
   try { const r = await fetch(url, { headers: headers() }); return r.ok ? await r.json() : null; }
@@ -74,28 +63,6 @@ function esc(s) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 }
-
-function showApp() {
-  $("login-panel").classList.add("hidden");
-  $("app-area").classList.remove("hidden");
-  $("logout").classList.remove("hidden");
-}
-function showLogin() {
-  $("login-panel").classList.remove("hidden");
-  $("app-area").classList.add("hidden");
-  $("logout").classList.add("hidden");
-}
-
-$("logout").onclick = () => { sessionSto…ken(""); token = ""; showLogin(); };
-
-$("login-form").onsubmit = async (e) => {
-  e.preventDefault();
-  token = $("token-input").value.trim();
-  sessionSto…ken(token);
-  const ok = await jget("/api/tasks?date=" + todayISO());
-  if (ok) { showApp(); refresh(); }
-  else { alert("token rejected"); token = ""; sessionSto…tem("sf_token", ""); showLogin(); }
-};
 
 function todayISO() {
   const d = new Date();
@@ -109,7 +76,7 @@ async function refresh() {
     jget("/api/notes"),
     jget("/api/sessions?date=" + today),
   ]);
-  if (!tasks) { showLogin(); return; }
+  if (!tasks) return;
 
   const tl = $("task-list"); tl.innerHTML = "";
   for (const t of tasks.tasks || []) {
@@ -183,13 +150,8 @@ $("note-form").onsubmit = async (e) => {
   refresh();
 };
 
-(async () => {
-  if (token) {
-    const ok = await jget("/api/tasks?date=" + todayISO());
-    if (ok) { showApp(); refresh(); } else showLogin();
-  }
-})();
-setInterval(() => { if (token) refresh(); }, 20000);
+refresh();
+setInterval(refresh, 20000);
 </script>
 </body>
 </html>

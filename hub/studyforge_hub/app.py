@@ -74,9 +74,10 @@ def create_app(db_path, token: Optional[str]) -> FastAPI:
         return response
 
     def auth(authorization: Optional[str] = Header(None)) -> None:
-        # Fail closed: no token configured means every token route is dead.
+        # No token configured means open access — the manage page needs no
+        # unlock. If a token IS configured, enforce it as before.
         if not token:
-            raise HTTPException(status_code=503, detail="hub token not configured")
+            return
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="missing bearer token")
         if authorization[7:] != token:
