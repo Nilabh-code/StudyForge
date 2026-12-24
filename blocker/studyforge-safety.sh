@@ -32,5 +32,5 @@ fi
 
 if [ -n "$reason" ]; then
   log "releasing lockdown: $reason"
-  pkexec /usr/libexec/studyforge-blocker remove || log "pkexec remove FAILED"
+  sudo -n /usr/libexec/studyforge-blocker remove || log "sudo remove FAILED"
 fi

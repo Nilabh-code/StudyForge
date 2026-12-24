@@ -6,8 +6,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USER_NAME="$(id -un)"
 HELPER="/usr/libexec/studyforge-blocker"
 
-# root escalation: pkexec when it works without prompting (desktop session),
-# otherwise sudo (headless/SSH; sudo -A uses SUDO_ASKPASS when set)
+# root escalation: prefer sudoers NOPASSWD (installed below); fall back to
+# pkexec when it works without prompting, else plain sudo
 if timeout 5 pkexec /usr/bin/true >/dev/null 2>&1; then
   ROOT="pkexec"
 elif [ -n "${SUDO_ASKPASS:-}" ]; then
@@ -29,10 +29,14 @@ fi
 $ROOT install -Dm755 "$HERE/studyforge-blocker.sh" "$HELPER"
 $ROOT mkdir -p /var/lib/studyforge
 
-# 3. polkit rule: passwordless pkexec of exactly this helper
-RULES="/etc/polkit-1/rules.d/90-studyforge.rules"
-sed "s/__STUDYFORGE_USER__/$USER_NAME/" "$HERE/90-studyforge.rules.template" |
-  $ROOT install -Dm644 /dev/stdin "$RULES"
+# 3. passwordless sudo for exactly the helper verbs (runtime path: sudo -n)
+SUDOERS="/etc/sudoers.d/90-studyforge"
+printf '%s ALL=(root) NOPASSWD: %s apply, %s remove, %s status\n' \
+  "$USER_NAME" "$HELPER" "$HELPER" "$HELPER" |
+  $ROOT install -Dm440 /dev/stdin "$SUDOERS"
+$ROOT visudo -c -f "$SUDOERS" >/dev/null
+# remove the old polkit rule if a previous install left one
+$ROOT rm -f /etc/polkit-1/rules.d/90-studyforge.rules
 
 # 4. dnsmasq allowlist instance
 $ROOT install -Dm644 "$HERE/studyforge-dnsmasq.conf" /etc/dnsmasq-studyforge.conf
@@ -51,11 +55,11 @@ install -m644 "$HERE/studyforge-safety.timer" \
 systemctl --user daemon-reload
 systemctl --user enable --now studyforge-safety.timer
 
-# 6. verify pkexec is passwordless for our helper
-if pkexec "$HELPER" status >/dev/null 2>&1; then
-  echo "OK: pkexec runs the helper without a prompt"
+# 6. verify passwordless sudo for our helper verbs
+if sudo -n "$HELPER" status >/dev/null 2>&1; then
+  echo "OK: sudo -n runs the helper without a password"
 else
-  echo "WARN: pkexec wants a password — check $RULES and run 'pkaction' to confirm the action id"
+  echo "WARN: sudo -n failed — check $SUDOERS (visudo -c -f $SUDOERS)"
 fi
 
 echo "== blocker installed =="

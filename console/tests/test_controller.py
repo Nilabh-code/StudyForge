@@ -23,7 +23,7 @@ def test_start_arms_blocker_and_writes_heartbeat(tmp_path, hub):
         heartbeat_path=str(hb), outbox_path=str(tmp_path / "ob.db"),
         transport=hub.transport(),
     )
-    c.use_pkexec = False
+    c.use_sudo = False
     r = c.start()
     assert r["ok"] is True
     assert r["offline"] is False
@@ -42,7 +42,7 @@ def test_stop_disarms_blocker_and_ends_session(tmp_path, hub):
         "http://hub.test", "tok", blocker_cmd=blocker,
         outbox_path=str(tmp_path / "ob.db"), transport=hub.transport(),
     )
-    c.use_pkexec = False
+    c.use_sudo = False
     c.start()
     r = c.stop()
     assert r["ok"] is True

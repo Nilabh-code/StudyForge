@@ -44,7 +44,7 @@ class SessionController:
         )
         self.outbox = Outbox(self.outbox_path)
         self.transport = transport
-        self.use_pkexec = True
+        self.use_sudo = True
         self.session_id: Optional[int] = None
         self.device = os.uname().nodename
         self.started_at: Optional[str] = None
@@ -76,8 +76,9 @@ class SessionController:
         if not self.blocker_cmd or not os.path.exists(self.blocker_cmd):
             return
         argv = [self.blocker_cmd, verb]
-        if self.use_pkexec:
-            argv = ["pkexec", *argv]
+        if self.use_sudo:
+            # sudoers grants NOPASSWD for exactly apply/remove/status
+            argv = ["sudo", "-n", *argv]
         try:
             subprocess.run(argv, check=False, timeout=60)
         except Exception:

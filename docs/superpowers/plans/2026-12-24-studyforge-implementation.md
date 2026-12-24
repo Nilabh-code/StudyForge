@@ -4,7 +4,7 @@
 
 **Goal:** Build StudyForge — laptop-local study console + blocker on the 2nd laptop, Pi hub holding tasks/sessions/notes, public progress dashboard for Nilabh's mom, waybar widget on both laptops.
 
-**Architecture:** Thin Python clients (console, widget) talk to one FastAPI+SQLite hub on the Pi. Blocking is two laptop-local pieces: a dnsmasq domain allowlist on 127.0.0.1:53 plus an nftables output lockdown applied only during study mode, driven by a pkexec-authorized root helper with a user-timer safety release.
+**Architecture:** Thin Python clients (console, widget) talk to one FastAPI+SQLite hub on the Pi. Blocking is two laptop-local pieces: a dnsmasq domain allowlist on 127.0.0.1:53 plus an nftables output lockdown applied only during study mode, driven by a sudoers-authorized root helper (`sudo -n`, NOPASSWD limited to apply/remove/status) with a user-timer safety release.
 
 **Tech Stack:** Python 3.13 (uv venvs), FastAPI + uvicorn, stdlib sqlite3, dnsmasq, nftables, polkit, waybar custom module, systemd user units on the Pi.
 

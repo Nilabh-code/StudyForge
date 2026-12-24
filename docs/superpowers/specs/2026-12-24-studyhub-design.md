@@ -94,8 +94,8 @@ as `interrupted` with `ended_at = last heartbeat` (time counted, flagged).
 
 ### 3. Blocker — 2nd laptop, laptop-local only
 
-Two cooperating pieces; root is needed once, then only via a polkit
-authorised helper.
+Two cooperating pieces; root is needed once, then only via a narrow
+sudoers NOPASSWD grant.
 
 **a. DNS allowlist (dnsmasq, always running on 127.0.0.1:53)**
 
@@ -114,9 +114,11 @@ authorised helper.
   (100.64.0.0/10), DNS to 127.0.0.1 only.
 - Block: all other outbound (tcp/udp), including direct port-53 egress and
   DoH endpoints — so the allowlist cannot be bypassed.
-- Implemented as a script `/usr/libexec/studyhub-blocker` (apply/remove),
-  run via `pkexec` under a polkit rule granting Nilabh's user passwordless
-  execution of exactly that script.
+- Implemented as a script `/usr/libexec/studyforge-blocker` (apply/remove),
+  run via `sudo -n` under a sudoers grant (NOPASSWD) limited to exactly
+  `apply`/`remove`/`status` of that script. (Design changed from polkit/pkexec
+  during implementation: polkit subject semantics over headless sessions were
+  unreliable; sudoers is deterministic and visudo-verifiable.)
 - The console arms the blocker when a session starts and disarms it on stop.
 - **Safety release**: the lockdown carries a max-duration guard (default 4
   h) and a heartbeat file written by the console; a user-level timer runs a
