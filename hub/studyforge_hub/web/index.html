@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyForge — progress</title>
-<link rel="stylesheet" href="/paper.css">
+<link rel="stylesheet" href="paper.css">
 </head>
 <body>
 <div class="wrap">
@@ -13,16 +13,19 @@
       <div class="brand">STUDY<span>FORGE</span></div>
       <div class="sub">Nilabh's study progress</div>
     </div>
-    <div class="sub" id="today-date"></div>
+    <div class="head-right">
+      <span class="live-dot"></span>
+      <div class="sub" id="today-date"></div>
+    </div>
   </header>
 
   <section class="panel sticker">
     <h2>today</h2>
     <div class="cards">
-      <div class="card sticker accent"><div class="big" id="today-minutes">–</div><div class="lbl">minutes studied</div></div>
-      <div class="card sticker"><div class="big" id="today-tasks">–</div><div class="lbl">tasks done today</div></div>
-      <div class="card sticker"><div class="big" id="streak">–</div><div class="lbl">day streak</div></div>
-      <div class="card sticker"><div class="big" id="status">–</div><div class="lbl">right now</div></div>
+      <div class="card accent"><div class="big" id="today-minutes">0</div><div class="lbl">minutes studied</div></div>
+      <div class="card"><div class="big" id="today-tasks">0</div><div class="lbl">tasks done today</div></div>
+      <div class="card"><div class="big" id="streak">0</div><div class="lbl">day streak</div></div>
+      <div class="card"><div class="big" id="status">IDLE</div><div class="lbl">right now</div></div>
     </div>
   </section>
 
@@ -30,8 +33,8 @@
     <h2>last 14 days</h2>
     <div class="chart" id="chart"></div>
     <div class="legend">
-      <span><span class="sw" style="background:#F2F2F2"></span>minutes studied</span>
-      <span><span class="sw" style="background:#777777"></span>tasks done</span>
+      <span><span class="sw a"></span>minutes studied</span>
+      <span><span class="sw b"></span>tasks done</span>
     </div>
   </section>
 </div>
@@ -46,21 +49,70 @@ async function jget(url) {
 
 function maxOf(arr, f) { return Math.max(1, ...arr.map(f)); }
 
+/* count-up animation for stat numbers */
+function countUp(el, target, dur = 900) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = target;
+    return;
+  }
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * eased);
+    if (p < 1) requestAnimationFrame(tick);
+    else el.textContent = target;
+  }
+  requestAnimationFrame(tick);
+}
+
+function setNum(id, target, animate) {
+  const el = $(id);
+  if (animate) countUp(el, target);
+  else el.textContent = target;
+}
+
+function fmtDate(iso) {
+  try {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
+  } catch (e) { return iso; }
+}
+
+let chartKey = "";
 function renderStats(stats) {
+  const key = JSON.stringify(stats);
+  if (key === chartKey) return;
+  chartKey = key;
   const chart = $("chart");
   chart.innerHTML = "";
   const mMax = maxOf(stats, (d) => d.minutes_studied);
   const tMax = maxOf(stats, (d) => d.tasks_done);
+  const frag = document.createDocumentFragment();
+  const bars = [];
   for (const d of stats) {
     const g = document.createElement("div");
     g.className = "bar-group";
-    const mh = Math.round((d.minutes_studied / mMax) * 130);
-    const th = Math.round((d.tasks_done / tMax) * 130);
+    const mh = Math.round((d.minutes_studied / mMax) * 155);
+    const th = Math.round((d.tasks_done / tMax) * 155);
+    const minH = d.minutes_studied > 0 ? Math.max(mh, 5) : 2;
+    const taskH = d.tasks_done > 0 ? Math.max(th, 5) : 2;
     g.innerHTML =
-      '<div class="bar" style="height:' + Math.max(mh, d.minutes_studied > 0 ? 4 : 2) + 'px" title="' + d.minutes_studied + 'm studied"></div>' +
-      '<div class="bar blue" style="height:' + Math.max(th, d.tasks_done > 0 ? 4 : 2) + 'px" title="' + d.tasks_done + ' tasks done"></div>' +
+      '<div class="tip">' + fmtDate(d.date) + " &nbsp;&middot;&nbsp; " + d.minutes_studied + "m studied, " + d.tasks_done + " tasks</div>" +
+      '<div class="bar" data-h="' + minH + '" style="height:0"></div>' +
+      '<div class="bar alt" data-h="' + taskH + '" style="height:0"></div>' +
       '<div class="bar-label">' + d.date.slice(8) + "</div>";
-    chart.appendChild(g);
+    frag.appendChild(g);
+    bars.push(...g.querySelectorAll(".bar"));
+  }
+  chart.appendChild(frag);
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    bars.forEach((b) => { b.style.transition = "none"; b.style.height = b.dataset.h + "px"; });
+  } else {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      bars.forEach((b) => { b.style.height = b.dataset.h + "px"; });
+    }));
   }
 }
 
@@ -73,18 +125,24 @@ function streakOf(stats) {
   return s;
 }
 
+let booted = false;
 async function refresh() {
   const [stats, widget] = await Promise.all([
-    jget("/api/stats/daily"),
-    jget("/api/widget"),
+    jget("api/stats/daily"),
+    jget("api/widget"),
   ]);
   if (!stats) return;
   const today = stats[stats.length - 1];
-  $("today-date").textContent = today.date;
-  $("today-minutes").textContent = widget ? widget.studied_minutes_today : today.minutes_studied;
-  $("today-tasks").textContent = today.tasks_done;
-  $("streak").textContent = streakOf(stats);
-  $("status").textContent = widget && widget.active_session ? "STUDYING" : "idle";
+  $("today-date").textContent = fmtDate(today.date);
+  const animate = !booted;
+  booted = true;
+  setNum("today-minutes", widget ? widget.studied_minutes_today : today.minutes_studied, animate);
+  setNum("today-tasks", today.tasks_done, animate);
+  setNum("streak", streakOf(stats), animate);
+  const studying = !!(widget && widget.active_session);
+  const st = $("status");
+  st.textContent = studying ? "STUDYING" : "IDLE";
+  st.classList.toggle("studying", studying);
   renderStats(stats);
 }
 

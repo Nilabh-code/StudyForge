@@ -14,15 +14,19 @@
   </header>
 
   <main>
-    <section class="panel" id="tasks-panel">
+    <section class="panel sticker" id="tasks-panel">
       <h2>today's grind</h2>
       <div id="tasklist" class="tasklist"></div>
-      <p id="notasks" class="muted hidden">no tasks yet — add them from the manage page on the pi</p>
+      <div id="notasks" class="empty hidden">no tasks yet — add them from the manage page on the pi</div>
     </section>
 
-    <section class="panel timer-panel">
-      <div id="sessioninfo" class="muted">pick a task, then start</div>
+    <section class="panel sticker timer-panel">
+      <div id="sessioninfo" class="sessioninfo">pick a task, then start</div>
       <div id="timer" class="timer">00:00:00</div>
+      <div id="progresswrap" class="progress-wrap hidden">
+        <div class="progress"><div class="progress-fill" id="progressfill"></div></div>
+        <div class="progress-lbl" id="progresslbl"></div>
+      </div>
       <div class="controls">
         <button id="startbtn" class="btn accent">START STUDY</button>
         <button id="stopbtn" class="btn hidden">STOP</button>
@@ -57,7 +61,7 @@ function renderTasks(tasks) {
   $("notasks").classList.toggle("hidden", tasks.length > 0);
   for (const t of tasks) {
     const div = document.createElement("div");
-    div.className = "task sticker" + (t.status !== "open" ? " done" : "") +
+    div.className = "task" + (t.status !== "open" ? " done" : "") +
                    (selectedTask && selectedTask.id === t.id ? " selected" : "");
     const start = (t.planned_start || "").slice(11, 16);
     div.innerHTML =
@@ -66,7 +70,7 @@ function renderTasks(tasks) {
       (t.subject ? " &middot; " + escapeHtml(t.subject) : "") + "</div>" +
       (t.status !== "open" ? '<div class="task-status">' + t.status.toUpperCase() + "</div>" : "");
     if (t.status === "open") {
-      div.onclick = () => { selectedTask = t; renderTasks(tasks); };
+      div.onclick = () => { selectedTask = t; renderTasks(tasks); updateProgress(); };
     }
     list.appendChild(div);
   }
@@ -78,11 +82,38 @@ function escapeHtml(s) {
   }[c]));
 }
 
+/* progress toward the selected task's planned goal */
+function updateProgress() {
+  const wrap = $("progresswrap");
+  const st = state;
+  const active = st && st.active && st.started_at;
+  if (!active || !selectedTask || !selectedTask.planned_minutes) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  const startSec = new Date(st.started_at).getTime() / 1000;
+  const elapsed = Math.max(0, Date.now() / 1000 - startSec);
+  const goal = selectedTask.planned_minutes * 60;
+  const pct = Math.min(100, (elapsed / goal) * 100);
+  $("progressfill").style.width = pct + "%";
+  let lbl;
+  if (elapsed >= goal) {
+    const over = Math.floor((elapsed - goal) / 60);
+    lbl = "goal reached · +" + over + "m over";
+  } else {
+    const left = Math.ceil((goal - elapsed) / 60);
+    lbl = Math.floor(pct) + "% of " + selectedTask.planned_minutes + "m goal · " + left + "m left";
+  }
+  $("progresslbl").textContent = lbl;
+  wrap.classList.remove("hidden");
+}
+
 function renderState(st) {
   state = st;
   const active = st && st.active;
   $("startbtn").classList.toggle("hidden", active);
   $("stopbtn").classList.toggle("hidden", !active);
+  $("timer").classList.toggle("running", active);
   $("offlinehint").classList.toggle("hidden", !(st && st.offline));
   $("netbadge").textContent = (st && st.outbox_pending > 0) ? "hub syncing (" + st.outbox_pending + " queued)" : "hub online";
   $("netbadge").className = "badge " + ((st && st.outbox_pending > 0) ? "warn" : "ok");
@@ -93,6 +124,7 @@ function renderState(st) {
       const secs = Math.max(0, Math.floor(Date.now() / 1000 - startSec));
       $("timer").textContent = fmtHMS(secs);
       $("sessioninfo").textContent = selectedTask ? selectedTask.title : "studying";
+      updateProgress();
     };
     run();
     if (!tickHandle) tickHandle = setInterval(run, 1000);
@@ -100,6 +132,7 @@ function renderState(st) {
     if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
     $("timer").textContent = "00:00:00";
     $("sessioninfo").textContent = selectedTask ? ("ready: " + selectedTask.title) : "pick a task, then start";
+    updateProgress();
   }
 }
 

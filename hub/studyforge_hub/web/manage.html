@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyForge — manage</title>
-<link rel="stylesheet" href="/paper.css">
+<link rel="stylesheet" href="paper.css">
 </head>
 <body>
 <div class="wrap">
@@ -15,37 +15,35 @@
     </div>
   </header>
 
-  <div id="app-area" style="display:flex;flex-direction:column;gap:24px">
-    <section class="panel sticker">
-      <h2>add task</h2>
-      <form class="row" id="task-form">
-        <input id="t-title" placeholder="title" required style="flex:2">
-        <input id="t-subject" placeholder="subject">
-        <input id="t-start" type="datetime-local" required>
-        <input id="t-minutes" type="number" min="1" value="45" required style="max-width:90px">
-        <button type="submit" class="accent">add</button>
-      </form>
-      <h2 style="margin-top:18px">today's tasks</h2>
-      <div class="list" id="task-list"></div>
-    </section>
+  <section class="panel sticker">
+    <h2>add task</h2>
+    <form class="row" id="task-form">
+      <input id="t-title" placeholder="title" required style="flex:2">
+      <input id="t-subject" placeholder="subject">
+      <input id="t-start" type="datetime-local" required>
+      <input id="t-minutes" type="number" min="1" value="45" required style="max-width:96px">
+      <button type="submit" class="accent">add</button>
+    </form>
+    <h2 style="margin-top:22px">today's tasks</h2>
+    <div class="list" id="task-list"></div>
+  </section>
 
-    <section class="panel sticker">
-      <h2>note a wrong / difficult question</h2>
-      <form class="row" id="note-form">
-        <select id="n-kind"><option value="wrong">wrong</option><option value="difficult">difficult</option></select>
-        <input id="n-subject" placeholder="subject">
-        <input id="n-content" placeholder="the question / what went wrong" required style="flex:2">
-        <button type="submit" class="accent">note it</button>
-      </form>
-      <h2 style="margin-top:18px">notes</h2>
-      <div class="list" id="note-list"></div>
-    </section>
+  <section class="panel sticker">
+    <h2>note a wrong / difficult question</h2>
+    <form class="row" id="note-form">
+      <select id="n-kind"><option value="wrong">wrong</option><option value="difficult">difficult</option></select>
+      <input id="n-subject" placeholder="subject">
+      <input id="n-content" placeholder="the question / what went wrong" required style="flex:2">
+      <button type="submit" class="accent">note it</button>
+    </form>
+    <h2 style="margin-top:22px">notes</h2>
+    <div class="list" id="note-list"></div>
+  </section>
 
-    <section class="panel sticker">
-      <h2>today's sessions</h2>
-      <div class="list" id="session-list"></div>
-    </section>
-  </div>
+  <section class="panel sticker">
+    <h2>today's sessions</h2>
+    <div class="list" id="session-list"></div>
+  </section>
 </div>
 
 <script>
@@ -64,6 +62,17 @@ function esc(s) {
   }[c]));
 }
 
+const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+function fmtTs(iso) {
+  try {
+    const d = new Date(iso);
+    return MONTHS[d.getMonth()] + " " + d.getDate() + " · " +
+      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  } catch (e) { return String(iso).slice(0, 16); }
+}
+
+function empty(msg) { return '<div class="empty">' + msg + "</div>"; }
+
 function todayISO() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -72,16 +81,18 @@ function todayISO() {
 async function refresh() {
   const today = todayISO();
   const [tasks, notes, sessions] = await Promise.all([
-    jget("/api/tasks?date=" + today),
-    jget("/api/notes"),
-    jget("/api/sessions?date=" + today),
+    jget("api/tasks?date=" + today),
+    jget("api/notes"),
+    jget("api/sessions?date=" + today),
   ]);
   if (!tasks) return;
 
   const tl = $("task-list"); tl.innerHTML = "";
-  for (const t of tasks.tasks || []) {
+  const list = tasks.tasks || [];
+  if (!list.length) tl.innerHTML = empty("no tasks yet — add one above");
+  for (const t of list) {
     const div = document.createElement("div");
-    div.className = "item sticker";
+    div.className = "item";
     div.innerHTML =
       '<div><div class="title">' + esc(t.title) + "</div>" +
       '<div class="meta">' + esc((t.planned_start || "").slice(11, 16)) + " · " + t.planned_minutes + "m" +
@@ -91,7 +102,7 @@ async function refresh() {
       const b = document.createElement("button");
       b.textContent = "done";
       b.onclick = async () => {
-        await fetch("/api/tasks/" + t.id, { method: "PATCH", headers: headers(), body: JSON.stringify({ status: "done" }) });
+        await fetch("api/tasks/" + t.id, { method: "PATCH", headers: headers(), body: JSON.stringify({ status: "done" }) });
         refresh();
       };
       div.appendChild(b);
@@ -100,27 +111,34 @@ async function refresh() {
   }
 
   const nl = $("note-list"); nl.innerHTML = "";
-  for (const n of (notes && notes.notes) || []) {
+  const notesList = (notes && notes.notes) || [];
+  if (!notesList.length) nl.innerHTML = empty("no notes yet");
+  for (const n of notesList) {
     const div = document.createElement("div");
-    div.className = "item sticker";
+    div.className = "item";
     div.innerHTML =
       '<div><div class="title">' + esc(n.content) + "</div>" +
-      '<div class="meta">' + esc(n.created_at.slice(0, 16)) + (n.subject ? " · " + esc(n.subject) : "") + "</div></div>" +
+      '<div class="meta">' + esc(fmtTs(n.created_at)) + (n.subject ? " · " + esc(n.subject) : "") + "</div></div>" +
       '<span class="tag ' + n.kind + '">' + n.kind.toUpperCase() + "</span>";
     nl.appendChild(div);
   }
 
   const sl = $("session-list"); sl.innerHTML = "";
-  for (const s of (sessions && sessions.sessions) || []) {
+  const sess = (sessions && sessions.sessions) || [];
+  if (!sess.length) sl.innerHTML = empty("no sessions today");
+  for (const s of sess) {
     const div = document.createElement("div");
-    div.className = "item sticker";
-    const mins = s.ended_at
-      ? Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000)
-      : "…";
+    div.className = "item";
+    const active = !s.ended_at;
+    const mins = active
+      ? Math.max(1, Math.round((Date.now() - new Date(s.started_at).getTime()) / 60000))
+      : Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000);
     div.innerHTML =
-      '<div><div class="title">' + esc(s.device) + " — " + mins + "m</div>" +
-      '<div class="meta">' + esc(s.started_at.slice(11, 16)) + " → " + esc((s.ended_at || "?").slice(11, 16)) + "</div></div>" +
-      '<span class="tag ' + (s.status === "active" ? "open" : "done") + '">' + s.status.toUpperCase() + "</span>";
+      '<div><div class="title">' + esc(s.device) + " — " + mins + "m" + (active ? " · running" : "") + "</div>" +
+      '<div class="meta">' + (active
+        ? "since " + esc(s.started_at.slice(11, 16))
+        : esc(s.started_at.slice(11, 16)) + " → " + esc(s.ended_at.slice(11, 16))) + "</div></div>" +
+      '<span class="tag ' + (active ? "open" : "done") + '">' + (active ? "ACTIVE" : s.status.toUpperCase()) + "</span>";
     sl.appendChild(div);
   }
 }
@@ -133,7 +151,7 @@ $("task-form").onsubmit = async (e) => {
     planned_start: $("t-start").value + ":00",
     planned_minutes: parseInt($("t-minutes").value, 10),
   };
-  await fetch("/api/tasks", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  await fetch("api/tasks", { method: "POST", headers: headers(), body: JSON.stringify(body) });
   $("task-form").reset();
   refresh();
 };
@@ -145,10 +163,17 @@ $("note-form").onsubmit = async (e) => {
     subject: $("n-subject").value || null,
     content: $("n-content").value,
   };
-  await fetch("/api/notes", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  await fetch("api/notes", { method: "POST", headers: headers(), body: JSON.stringify(body) });
   $("n-content").value = "";
   refresh();
 };
+
+(function presetStart() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  $("t-start").value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+})();
 
 refresh();
 setInterval(refresh, 20000);

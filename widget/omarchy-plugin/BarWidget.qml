@@ -15,11 +15,11 @@ BarWidget {
   implicitHeight: button.implicitHeight
 
   // ---- monochrome dark palette ----
-  readonly property color ink:       "#F2F2F2"   // white font + boundaries
-  readonly property color inkDim:    "#9A9A9A"
-  readonly property color inkFaint:  "#6E6E6E"
-  readonly property color panelBg:   "#141414"   // dark panel
-  readonly property color track:     "#2A2A2A"
+  readonly property color ink:       "#F4F4F5"   // white font + boundaries
+  readonly property color inkDim:    "#A6A6AD"
+  readonly property color inkFaint:  "#67676E"
+  readonly property color panelBg:   "#101013"   // dark panel (gradient base)
+  readonly property color track:     "#1A1A1D"
   readonly property color barText:   "#FFFFFF"   // the bar icon
 
   // ---- config ----
@@ -146,11 +146,14 @@ BarWidget {
     contentWidth: popup.fittedContentWidth(Style.space(330))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
-    // white interior covering the themed card background + padding ring
+    // dark interior with a subtle top-lit gradient (matches the web surfaces)
     Rectangle {
       anchors.fill: parent
       anchors.margins: -popup.padding
-      color: root.panelBg
+      gradient: Gradient {
+        GradientStop { position: 0.0; color: "#17171A" }
+        GradientStop { position: 1.0; color: "#101013" }
+      }
     }
 
     ColumnLayout {
@@ -281,7 +284,11 @@ BarWidget {
               var frac = planned > 0 ? Math.min(1, studied / planned) : (studied > 0 ? 1 : 0)
               return Math.round(frac * (parent.width - 4))
             }
-            color: root.ink
+            gradient: Gradient {
+              orientation: Gradient.Horizontal
+              GradientStop { position: 0.0; color: "#9A9AA0" }
+              GradientStop { position: 1.0; color: "#FFFFFF" }
+            }
             Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
           }
         }
