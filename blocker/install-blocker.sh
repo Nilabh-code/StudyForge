@@ -6,29 +6,38 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USER_NAME="$(id -un)"
 HELPER="/usr/libexec/studyforge-blocker"
 
+# root escalation: pkexec when it works without prompting (desktop session),
+# otherwise sudo (headless/SSH; export SUDO_ASKPASS or expect a tty prompt)
+if timeout 5 pkexec /usr/bin/true >/dev/null 2>&1; then
+  ROOT="pkexec"
+else
+  ROOT="sudo"
+fi
+echo "-- using $ROOT for root steps"
+
 echo "== StudyForge blocker install =="
 
 # 1. packages (one-time)
 if ! command -v dnsmasq >/dev/null 2>&1 || ! command -v nft >/dev/null 2>&1; then
-  echo "-- installing dnsmasq + nftables (password may be asked once)"
-  pkexec pacman -S --needed --noconfirm dnsmasq nftables
+  echo "-- installing dnsmasq + nftables"
+  $ROOT pacman -S --needed --noconfirm dnsmasq nftables
 fi
 
 # 2. root helper + state dir
-pkexec install -Dm755 "$HERE/studyforge-blocker.sh" "$HELPER"
-pkexec mkdir -p /var/lib/studyforge
+$ROOT install -Dm755 "$HERE/studyforge-blocker.sh" "$HELPER"
+$ROOT mkdir -p /var/lib/studyforge
 
 # 3. polkit rule: passwordless pkexec of exactly this helper
 RULES="/etc/polkit-1/rules.d/90-studyforge.rules"
 sed "s/__STUDYFORGE_USER__/$USER_NAME/" "$HERE/90-studyforge.rules.template" |
-  pkexec install -Dm644 /dev/stdin "$RULES"
+  $ROOT install -Dm644 /dev/stdin "$RULES"
 
 # 4. dnsmasq allowlist instance
-pkexec install -Dm644 "$HERE/studyforge-dnsmasq.conf" /etc/dnsmasq-studyforge.conf
-pkexec install -Dm644 "$HERE/dnsmasq-studyforge.service" \
+$ROOT install -Dm644 "$HERE/studyforge-dnsmasq.conf" /etc/dnsmasq-studyforge.conf
+$ROOT install -Dm644 "$HERE/dnsmasq-studyforge.service" \
   /etc/systemd/system/dnsmasq-studyforge.service
-pkexec systemctl daemon-reload
-pkexec systemctl enable --now dnsmasq-studyforge.service
+$ROOT systemctl daemon-reload
+$ROOT systemctl enable --now dnsmasq-studyforge.service
 
 # 5. user-side safety timer
 mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user"
