@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyForge — progress</title>
+<link rel="stylesheet" href="/paper.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="sticker">
+    <div>
+      <div class="brand">STUDY<span>FORGE</span></div>
+      <div class="sub">Nilabh's study progress</div>
+    </div>
+    <div class="sub" id="today-date"></div>
+  </header>
+
+  <section class="panel sticker">
+    <h2>today</h2>
+    <div class="cards">
+      <div class="card sticker accent"><div class="big" id="today-minutes">–</div><div class="lbl">minutes studied</div></div>
+      <div class="card sticker"><div class="big" id="today-tasks">–</div><div class="lbl">tasks done today</div></div>
+      <div class="card sticker"><div class="big" id="streak">–</div><div class="lbl">day streak</div></div>
+      <div class="card sticker"><div class="big" id="status">–</div><div class="lbl">right now</div></div>
+    </div>
+  </section>
+
+  <section class="panel sticker">
+    <h2>last 14 days</h2>
+    <div class="chart" id="chart"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:#F0561D"></span>minutes studied</span>
+      <span><span class="sw" style="background:#2F6FED"></span>tasks done</span>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function jget(url) {
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; }
+  catch (e) { return null; }
+}
+
+function maxOf(arr, f) { return Math.max(1, ...arr.map(f)); }
+
+function renderStats(stats) {
+  const chart = $("chart");
+  chart.innerHTML = "";
+  const mMax = maxOf(stats, (d) => d.minutes_studied);
+  const tMax = maxOf(stats, (d) => d.tasks_done);
+  for (const d of stats) {
+    const g = document.createElement("div");
+    g.className = "bar-group";
+    const mh = Math.round((d.minutes_studied / mMax) * 130);
+    const th = Math.round((d.tasks_done / tMax) * 130);
+    g.innerHTML =
+      '<div class="bar" style="height:' + Math.max(mh, d.minutes_studied > 0 ? 4 : 2) + 'px" title="' + d.minutes_studied + 'm studied"></div>' +
+      '<div class="bar blue" style="height:' + Math.max(th, d.tasks_done > 0 ? 4 : 2) + 'px" title="' + d.tasks_done + ' tasks done"></div>' +
+      '<div class="bar-label">' + d.date.slice(8) + "</div>";
+    chart.appendChild(g);
+  }
+}
+
+function streakOf(stats) {
+  let s = 0;
+  for (let i = stats.length - 1; i >= 0; i--) {
+    if (stats[i].minutes_studied > 0 || stats[i].tasks_done > 0) s++;
+    else break;
+  }
+  return s;
+}
+
+async function refresh() {
+  const [stats, widget] = await Promise.all([
+    jget("/api/stats/daily"),
+    jget("/api/widget"),
+  ]);
+  if (!stats) return;
+  const today = stats[stats.length - 1];
+  $("today-date").textContent = today.date;
+  $("today-minutes").textContent = widget ? widget.studied_minutes_today : today.minutes_studied;
+  $("today-tasks").textContent = today.tasks_done;
+  $("streak").textContent = streakOf(stats);
+  $("status").textContent = widget && widget.active_session ? "STUDYING" : "idle";
+  renderStats(stats);
+}
+
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

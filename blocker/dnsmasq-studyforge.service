@@ -1,0 +1,10 @@
+[Unit]
+Description=StudyForge study-mode DNS allowlist (dnsmasq)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-studyforge.conf
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

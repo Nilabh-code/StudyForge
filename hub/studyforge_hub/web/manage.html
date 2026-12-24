@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyForge — manage</title>
+<link rel="stylesheet" href="/paper.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="sticker">
+    <div>
+      <div class="brand">STUDY<span>FORGE</span></div>
+      <div class="sub">task + note management</div>
+    </div>
+    <button id="logout" class="hidden">log out</button>
+  </header>
+
+  <section class="panel sticker" id="login-panel">
+    <h2>device token</h2>
+    <form class="row" id="login-form">
+      <input type="password" id="token-input" placeholder="STUDYHUB_DEVICE_TOKEN" required>
+      <button type="submit" class="accent">unlock</button>
+    </form>
+    <p class="muted">the token lives in ~/.config/studyforge/env on the pi</p>
+  </section>
+
+  <div id="app-area" class="hidden" style="display:flex;flex-direction:column;gap:24px">
+    <section class="panel sticker">
+      <h2>add task</h2>
+      <form class="row" id="task-form">
+        <input id="t-title" placeholder="title" required style="flex:2">
+        <input id="t-subject" placeholder="subject">
+        <input id="t-start" type="datetime-local" required>
+        <input id="t-minutes" type="number" min="1" value="45" required style="max-width:90px">
+        <button type="submit" class="accent">add</button>
+      </form>
+      <h2 style="margin-top:18px">today's tasks</h2>
+      <div class="list" id="task-list"></div>
+    </section>
+
+    <section class="panel sticker">
+      <h2>note a wrong / difficult question</h2>
+      <form class="row" id="note-form">
+        <select id="n-kind"><option value="wrong">wrong</option><option value="difficult">difficult</option></select>
+        <input id="n-subject" placeholder="subject">
+        <input id="n-content" placeholder="the question / what went wrong" required style="flex:2">
+        <button type="submit" class="accent">note it</button>
+      </form>
+      <h2 style="margin-top:18px">notes</h2>
+      <div class="list" id="note-list"></div>
+    </section>
+
+    <section class="panel sticker">
+      <h2>today's sessions</h2>
+      <div class="list" id="session-list"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessio…tem("sf_token") || "";
+
+function headers() { return { "Authorization": "***" + token, "Content-Type": "application/json" }; }
+
+async function jget(url) {
+  try { const r = await fetch(url, { headers: headers() }); return r.ok ? await r.json() : null; }
+  catch (e) { return null; }
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showApp() {
+  $("login-panel").classList.add("hidden");
+  $("app-area").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+}
+function showLogin() {
+  $("login-panel").classList.remove("hidden");
+  $("app-area").classList.add("hidden");
+  $("logout").classList.add("hidden");
+}
+
+$("logout").onclick = () => { sessionSto…ken(""); token = ""; showLogin(); };
+
+$("login-form").onsubmit = async (e) => {
+  e.preventDefault();
+  token = $("token-input").value.trim();
+  sessionSto…ken(token);
+  const ok = await jget("/api/tasks?date=" + todayISO());
+  if (ok) { showApp(); refresh(); }
+  else { alert("token rejected"); token = ""; sessionSto…tem("sf_token", ""); showLogin(); }
+};
+
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+async function refresh() {
+  const today = todayISO();
+  const [tasks, notes, sessions] = await Promise.all([
+    jget("/api/tasks?date=" + today),
+    jget("/api/notes"),
+    jget("/api/sessions?date=" + today),
+  ]);
+  if (!tasks) { showLogin(); return; }
+
+  const tl = $("task-list"); tl.innerHTML = "";
+  for (const t of tasks.tasks || []) {
+    const div = document.createElement("div");
+    div.className = "item sticker";
+    div.innerHTML =
+      '<div><div class="title">' + esc(t.title) + "</div>" +
+      '<div class="meta">' + esc((t.planned_start || "").slice(11, 16)) + " · " + t.planned_minutes + "m" +
+      (t.subject ? " · " + esc(t.subject) : "") + "</div></div>" +
+      '<span class="tag ' + (t.status === "open" ? "open" : "done") + '">' + t.status.toUpperCase() + "</span>";
+    if (t.status === "open") {
+      const b = document.createElement("button");
+      b.textContent = "done";
+      b.onclick = async () => {
+        await fetch("/api/tasks/" + t.id, { method: "PATCH", headers: headers(), body: JSON.stringify({ status: "done" }) });
+        refresh();
+      };
+      div.appendChild(b);
+    }
+    tl.appendChild(div);
+  }
+
+  const nl = $("note-list"); nl.innerHTML = "";
+  for (const n of (notes && notes.notes) || []) {
+    const div = document.createElement("div");
+    div.className = "item sticker";
+    div.innerHTML =
+      '<div><div class="title">' + esc(n.content) + "</div>" +
+      '<div class="meta">' + esc(n.created_at.slice(0, 16)) + (n.subject ? " · " + esc(n.subject) : "") + "</div></div>" +
+      '<span class="tag ' + n.kind + '">' + n.kind.toUpperCase() + "</span>";
+    nl.appendChild(div);
+  }
+
+  const sl = $("session-list"); sl.innerHTML = "";
+  for (const s of (sessions && sessions.sessions) || []) {
+    const div = document.createElement("div");
+    div.className = "item sticker";
+    const mins = s.ended_at
+      ? Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000)
+      : "…";
+    div.innerHTML =
+      '<div><div class="title">' + esc(s.device) + " — " + mins + "m</div>" +
+      '<div class="meta">' + esc(s.started_at.slice(11, 16)) + " → " + esc((s.ended_at || "?").slice(11, 16)) + "</div></div>" +
+      '<span class="tag ' + (s.status === "active" ? "open" : "done") + '">' + s.status.toUpperCase() + "</span>";
+    sl.appendChild(div);
+  }
+}
+
+$("task-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {
+    title: $("t-title").value,
+    subject: $("t-subject").value || null,
+    planned_start: $("t-start").value + ":00",
+    planned_minutes: parseInt($("t-minutes").value, 10),
+  };
+  await fetch("/api/tasks", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  $("task-form").reset();
+  refresh();
+};
+
+$("note-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {
+    kind: $("n-kind").value,
+    subject: $("n-subject").value || null,
+    content: $("n-content").value,
+  };
+  await fetch("/api/notes", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  $("n-content").value = "";
+  refresh();
+};
+
+(async () => {
+  if (token) {
+    const ok = await jget("/api/tasks?date=" + todayISO());
+    if (ok) { showApp(); refresh(); } else showLogin();
+  }
+})();
+setInterval(() => { if (token) refresh(); }, 20000);
+</script>
+</body>
+</html>

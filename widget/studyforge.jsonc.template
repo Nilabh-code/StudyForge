@@ -1,0 +1,7 @@
+{
+  "custom/studyforge": {
+    "exec": "__STUDYFORGE_HOME__/.local/bin/studyforge-widget --url http://__STUDYFORGE_PI__:8350",
+    "restart-interval": 30,
+    "on-click": "true"
+  }
+}
