@@ -62,6 +62,17 @@ def create_app(db_path, token: Optional[str]) -> FastAPI:
     conn = db.connect(db_path)
     app = FastAPI(title="StudyForge hub")
 
+    # public read-only endpoints may be fetched cross-origin (the bar popup
+    # runs on a laptop origin and polls the hub directly)
+    PUBLIC_PATHS = {"/api/widget", "/api/stats/daily"}
+
+    @app.middleware("http")
+    async def cors_public(request, call_next):
+        response = await call_next(request)
+        if request.url.path in PUBLIC_PATHS:
+            response.headers["Access-Control-Allow-Origin"] = "*"
+        return response
+
     def auth(authorization: Optional[str] = Header(None)) -> None:
         # Fail closed: no token configured means every token route is dead.
         if not token:
@@ -257,14 +268,49 @@ def create_app(db_path, token: Optional[str]) -> FastAPI:
                 studied += db.duration_minutes(r["started_at"], None)
             elif r["ended_at"]:
                 studied += db.duration_minutes(r["started_at"], r["ended_at"])
-        active = (
-            conn.execute("SELECT 1 FROM sessions WHERE status = 'active' LIMIT 1").fetchone()
-            is not None
-        )
+        planned = 0
+        tasks_today = []
+        for r in conn.execute(
+            "SELECT title, subject, planned_start, planned_minutes, status, done_at"
+            " FROM tasks"
+        ):
+            if _day_of(r["planned_start"]) != today:
+                continue
+            planned += r["planned_minutes"]
+            tasks_today.append(
+                {
+                    "title": r["title"],
+                    "subject": r["subject"],
+                    "planned_start": r["planned_start"],
+                    "planned_minutes": r["planned_minutes"],
+                    "status": r["status"],
+                    "done_at": r["done_at"],
+                }
+            )
+        tasks_today.sort(key=lambda t: t["planned_start"])
+        srow = conn.execute(
+            "SELECT started_at, device, task_id FROM sessions"
+            " WHERE status = 'active' LIMIT 1"
+        ).fetchone()
+        active_session = None
+        if srow is not None:
+            ttitle = None
+            if srow["task_id"] is not None:
+                trow = conn.execute(
+                    "SELECT title FROM tasks WHERE id = ?", (srow["task_id"],)
+                ).fetchone()
+                ttitle = trow["title"] if trow else None
+            active_session = {
+                "started_at": srow["started_at"],
+                "device": srow["device"],
+                "task_id": srow["task_id"],
+                "task_title": ttitle,
+            }
         next_task = None
         best = None
         for r in conn.execute(
-            "SELECT title, planned_start, planned_minutes FROM tasks WHERE status = 'open'"
+            "SELECT title, subject, planned_start, planned_minutes FROM tasks"
+            " WHERE status = 'open'"
         ):
             try:
                 ps = db._parse(r["planned_start"])
@@ -276,13 +322,18 @@ def create_app(db_path, token: Optional[str]) -> FastAPI:
             delta_min = (best[0] - now).total_seconds() / 60.0
             next_task = {
                 "title": best[1]["title"],
+                "subject": best[1]["subject"],
+                "planned_start": best[1]["planned_start"],
                 "starts_in_minutes": max(0, math.ceil(delta_min)),
                 "planned_minutes": best[1]["planned_minutes"],
             }
         return {
             "studied_minutes_today": int(round(studied)),
+            "planned_minutes_today": planned,
+            "tasks_today": tasks_today,
+            "active_session": active_session,
             "next_task": next_task,
-            "active_session": active,
+            "server_time": now.isoformat(),
         }
 
     @app.get("/api/stats/daily")

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nilabh.studyforge",
+  "name": "StudyForge",
+  "version": "1.0.0",
+  "author": "Nilabh-code",
+  "description": "Study progress bar + next-session ETA in your bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "StudyForge", "description": "Study progress and session ETA", "category": "Tools", "allowMultiple": false, "defaultSection": "left" }
+}

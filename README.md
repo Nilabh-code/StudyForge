@@ -3,7 +3,8 @@
 A study-discipline system for Nilabh: a laptop-local study console with an
 elegant timer and a distraction blocker, a Raspberry Pi hub that tracks
 tasks / study time / notes, a public progress dashboard for his mom, and a
-top-bar widget on every laptop.
+bar widget on every laptop (Omarchy shell plugin — click the student icon
+for the progress + ETA popup).
 
 ```
 ┌─────────────────────┐         ┌──────────────────────────────┐
@@ -12,10 +13,10 @@ top-bar widget on every laptop.
 │  nftables + dnsmasq │  HTTP   │  SQLite, :8350)              │
 │  blocker (study     │         │  website: / (mom dashboard)  │
 │  mode only)         │         │           /manage (tasks +   │
-│  waybar widget      │         │           notes)             │
+│  bar plugin         │         │           notes)             │
 ├─────────────────────┤         │  public via tailscale funnel │
 │ current PC          │         │  :10000/study/               │
-│  waybar widget      │◄───────►│                              │
+│  bar plugin         │◄───────►│                              │
 └─────────────────────┘         └──────────────────────────────┘
 ```
 
@@ -26,7 +27,7 @@ top-bar widget on every laptop.
 | `hub/` | FastAPI + SQLite hub: tasks, sessions, notes, widget/stats endpoints, website. Runs on the Pi. |
 | `console/` | Local study screen on the 2nd laptop: task list, big timer, hub sync with offline outbox. |
 | `blocker/` | Laptop-local lockdown: dnsmasq domain allowlist + nftables output rules, applied only during study mode, with a safety auto-release. |
-| `widget/` | Waybar custom module: minutes studied today + next-session countdown. |
+| `widget/omarchy-plugin/` | Omarchy shell bar plugin (QML): student glyph on the bar, click → rugged popup with today's progress bar, session/next-task ETA and the task list. Polls the hub's public `/api/widget`. |
 | `deploy/` | Install scripts for the Pi and the laptop. |
 
 ## How study mode works
@@ -58,15 +59,17 @@ bash deploy/install-pi.sh
 Then the dashboard is at `https://<pi-tailnet>:10000/study/` and the manage
 view at `/study/manage` (token in `~/.config/studyforge/env` on the Pi).
 
-**2nd laptop (console + blocker + widget):**
+**2nd laptop (console + blocker + bar plugin):**
 ```bash
 STUDYFORGE_HUB_URL=http://<pi-tailnet>:8350 bash deploy/install-laptop.sh
 studyforge-console   # starts studying
 ```
 
-**Any other laptop (widget only):**
+**Any Omarchy laptop (bar plugin only):**
 ```bash
-bash widget/install-widget.sh http://<pi-tailnet>:8350
+cp -r widget/omarchy-plugin ~/.config/omarchy/plugins/nilabh.studyforge
+omarchy bar put nilabh.studyforge --section left
+# edit hubUrl in BarWidget.qml if the pi address differs
 ```
 
 ## Tests
@@ -74,7 +77,7 @@ bash widget/install-widget.sh http://<pi-tailnet>:8350
 ```bash
 cd hub    && uv venv .venv --python 3.13 && uv pip install -e ".[dev]" --python .venv/bin/python && .venv/bin/python -m pytest tests -q
 cd console && (same) && .venv/bin/python -m pytest tests -q
-.venv/bin/python -m pytest blocker/tests widget/tests -q   # from repo root, any venv with pytest
+.venv/bin/python -m pytest blocker/tests -q   # from repo root, any venv with pytest
 ```
 
 ## Env vars

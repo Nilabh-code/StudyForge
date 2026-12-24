@@ -1,0 +1,20 @@
+{
+  "tooltip_live": "Study session LIVE — click for dashboard",
+  "tooltip_idle": "No active session — click for study dashboard",
+  "tooltip_hub_down": "StudyForge hub unreachable",
+  "title": "STUDYFORGE",
+  "status_hub_down": "HUB UNREACHABLE — check the pi",
+  "status_ok": "LINK: pi.studyforge hub",
+  "today_header": "TODAY",
+  "planned_suffix": "planned",
+  "eta_live": "SESSION LIVE",
+  "eta_next": "NEXT UP",
+  "eta_none": "NOTHING SCHEDULED",
+  "eta_starting_in": "starts in",
+  "eta_elapsed": "elapsed",
+  "eta_none_hint": "add tasks at the manage page",
+  "tasks_header": "TASKS TODAY",
+  "no_tasks": "No tasks planned for today",
+  "manage_hint": "Add tasks: %1",
+  "studied_label": "studied"
+}
