@@ -111,9 +111,12 @@ sudoers NOPASSWD grant.
 **b. nftables lockdown (applied only while study mode is on)**
 
 - Allow: loopback, established/related, LAN (192.168.0.0/16) + tailnet
-  (100.64.0.0/10), DNS to 127.0.0.1 only.
-- Block: all other outbound (tcp/udp), including direct port-53 egress and
-  DoH endpoints — so the allowlist cannot be bypassed.
+  (100.64.0.0/10), DNS to 127.0.0.1 (the allowlist resolver) and to its
+  upstreams (1.1.1.1/8.8.4.4), and web ports 80/443/tcp + 443/udp.
+- Block: every other outbound flow, including direct port-53 egress (no
+  rogue DNS) — non-whitelisted domains never resolve, so they cannot be
+  reached. Residual bypass: raw IP literals instead of domains (accepted
+  for v1; needs deliberate IP entry, not a click).
 - Implemented as a script `/usr/libexec/studyforge-blocker` (apply/remove),
   run via `sudo -n` under a sudoers grant (NOPASSWD) limited to exactly
   `apply`/`remove`/`status` of that script. (Design changed from polkit/pkexec

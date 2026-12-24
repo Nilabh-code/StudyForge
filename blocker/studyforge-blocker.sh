@@ -20,10 +20,14 @@ RULESET='table inet studyforge {
     ip daddr 127.0.0.1 tcp dport 53 accept
     ip6 daddr ::1 udp dport 53 accept
     ip6 daddr ::1 tcp dport 53 accept
+    ip daddr { 1.1.1.1, 8.8.4.4 } udp dport 53 accept
+    ip daddr { 1.1.1.1, 8.8.4.4 } tcp dport 53 accept
     ip daddr { 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12 } accept
     ip daddr 100.64.0.0/10 accept
     udp dport 53 drop
     tcp dport 53 drop
+    tcp dport { 80, 443 } accept
+    udp dport 443 accept
     drop
   }
 }'
