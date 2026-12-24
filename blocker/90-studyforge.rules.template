@@ -1,7 +1,7 @@
 polkit.addRule(function(action, subject) {
-    var ids = ["org.freedesktop.policy1.exec", "org.freedesktop.policyexec.exec"];
+    var ids = ["org.freedesktop.policykit.exec", "org.freedesktop.policy1.exec"];
     if (ids.indexOf(action.id) >= 0 && subject.user == "__STUDYFORGE_USER__" &&
-        subject.active && subject.local) {
+        subject.local) {
         var prog = action.lookup("program");
         if (prog && prog.indexOf("/usr/libexec/studyforge-blocker") == 0) {
             return polkit.Result.YES;
