@@ -1,12 +1,13 @@
-/* StudyForge shared MONOCHROME styles: white, black, clean, minimal. */
+/* StudyForge shared MONOCHROME-DARK styles: dark bg, white font, white boundaries. */
 :root {
-  --paper: #FFFFFF;
-  --ink: #111111;
-  --accent: #111111;
-  --card: #FFFFFF;
-  --gray: #999999;
-  --muted: #666666;
-  --track: #E8E8E8;
+  --paper: #0C0C0C;
+  --card: #161616;
+  --ink: #F2F2F2;
+  --accent: #FFFFFF;
+  --gray: #777777;
+  --muted: #8A8A8A;
+  --track: #262626;
+  --shadow: rgba(255, 255, 255, 0.22);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -21,8 +22,8 @@ body {
 
 .sticker {
   background: var(--card);
-  border: 2px solid var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
+  border: 2px solid var(--accent);
+  box-shadow: 6px 6px 0 var(--shadow);
   border-radius: 6px;
 }
 
@@ -33,12 +34,12 @@ header.sticker {
   padding: 14px 22px;
 }
 .brand { font-weight: 900; font-size: 24px; letter-spacing: 2px; }
-.brand span { color: var(--ink); }
+.brand span { color: var(--accent); }
 .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
 h2 {
   font-size: 13px; text-transform: uppercase; letter-spacing: 2px;
-  border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 14px;
+  border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 14px;
 }
 
 .panel { padding: 20px; }
@@ -47,26 +48,26 @@ h2 {
 .card { padding: 16px; text-align: center; }
 .card .big { font-size: 40px; font-weight: 900; font-family: ui-monospace, monospace; }
 .card .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; color: var(--muted); }
-/* monochrome accent = inverted black card */
-.card.accent { background: var(--ink); }
-.card.accent .big { color: #FFFFFF; }
-.card.accent .lbl { color: #BBBBBB; }
+/* monochrome accent = inverted white card on dark */
+.card.accent { background: var(--accent); }
+.card.accent .big { color: #0C0C0C; }
+.card.accent .lbl { color: #3A3A3A; }
 
 .chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 10px; }
 .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-.bar { width: 100%; max-width: 34px; background: var(--ink); border: 2px solid var(--ink); min-height: 2px; }
+.bar { width: 100%; max-width: 34px; background: var(--accent); border: 2px solid var(--accent); min-height: 2px; }
 .bar.blue { background: var(--gray); border-color: var(--gray); }
 .bar-label { font-size: 9px; font-family: ui-monospace, monospace; }
 .legend { display: flex; gap: 18px; font-size: 11px; margin-top: 10px; }
-.legend .sw { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--ink); margin-right: 5px; vertical-align: -2px; }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--accent); margin-right: 5px; vertical-align: -2px; }
 
 input, select, textarea, button {
-  font: inherit; border: 2px solid var(--ink); border-radius: 4px;
-  padding: 8px 10px; background: var(--card);
+  font: inherit; border: 2px solid var(--accent); border-radius: 4px;
+  padding: 8px 10px; background: var(--card); color: var(--ink);
 }
-button { font-weight: 800; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); }
-button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-button.accent { background: var(--ink); color: #FFFFFF; }
+button { font-weight: 800; cursor: pointer; box-shadow: 4px 4px 0 var(--shadow); }
+button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+button.accent { background: var(--accent); color: #0C0C0C; }
 
 form.row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 form.row input, form.row select { flex: 1; min-width: 120px; }
@@ -75,8 +76,8 @@ form.row input, form.row select { flex: 1; min-width: 120px; }
 .item { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .item .meta { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
 .item .title { font-weight: 700; }
-.tag { font-size: 10px; font-weight: 900; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 999px; }
-.tag.done { background: var(--ink); color: #FFFFFF; }
+.tag { font-size: 10px; font-weight: 900; padding: 2px 8px; border: 2px solid var(--accent); border-radius: 999px; }
+.tag.done { background: var(--accent); color: #0C0C0C; }
 .tag.open { background: var(--card); color: var(--ink); }
 .tag.wrong { background: var(--gray); border-color: var(--gray); color: #FFFFFF; }
 .tag.difficult { background: var(--card); color: var(--ink); border-style: dashed; }

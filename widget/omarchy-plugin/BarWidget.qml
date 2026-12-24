@@ -5,21 +5,21 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// StudyForge bar widget — monochrome study HUD.
-// White student glyph on the bar; click -> clean white/black popup card with
-// today's progress bar, session/next-task ETA and the task list.
+// StudyForge bar widget — monochrome dark study HUD.
+// White student glyph on the bar; click -> dark popup card with white font
+// and white boundaries: today's progress bar, session/next-task ETA, tasks.
 BarWidget {
   id: root
   moduleName: "nilabh.studyforge"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  // ---- monochrome palette ----
-  readonly property color ink:       "#111111"
-  readonly property color inkDim:    "#666666"
-  readonly property color inkFaint:  "#999999"
-  readonly property color panelBg:   "#FFFFFF"
-  readonly property color track:     "#E8E8E8"
+  // ---- monochrome dark palette ----
+  readonly property color ink:       "#F2F2F2"   // white font + boundaries
+  readonly property color inkDim:    "#9A9A9A"
+  readonly property color inkFaint:  "#6E6E6E"
+  readonly property color panelBg:   "#141414"   // dark panel
+  readonly property color track:     "#2A2A2A"
   readonly property color barText:   "#FFFFFF"   // the bar icon
 
   // ---- config ----
