@@ -42,6 +42,7 @@ backup_resolv() {
 }
 
 restore_resolv() {
+  rm -f "$RESOLV"
   if [ -f "$STATEDIR/resolv-link" ]; then
     ln -s "$(cat "$STATEDIR/resolv-link")" "$RESOLV"
     rm -f "$STATEDIR/resolv-link"
@@ -54,6 +55,12 @@ restore_resolv() {
 apply() {
   mkdir -p "$STATEDIR"
   backup_resolv
+  # systemd-resolved's nss module bypasses /etc/resolv.conf entirely; stop it
+  # so lookups fall through to the dns module -> our allowlist resolver
+  if systemctl is-active --quiet systemd-resolved; then
+    systemctl stop systemd-resolved
+    touch "$STATEDIR/resolved-was-active"
+  fi
   printf 'nameserver 127.0.0.1\n' > "$RESOLV"
   nft flush table inet studyforge 2>/dev/null || true
   printf '%s\n' "$RULESET" | nft -f -
@@ -65,6 +72,10 @@ remove() {
   nft flush table inet studyforge 2>/dev/null || true
   nft delete table inet studyforge 2>/dev/null || true
   restore_resolv
+  if [ -f "$STATEDIR/resolved-was-active" ]; then
+    systemctl start systemd-resolved 2>/dev/null || true
+    rm -f "$STATEDIR/resolved-was-active"
+  fi
   rm -f "$LOCK"
   echo "studyforge: lockdown removed"
 }
