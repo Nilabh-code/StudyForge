@@ -9,7 +9,14 @@ IST = db.IST
 
 
 def _planned(minutes_ahead: int = 60) -> str:
-    return (datetime.now(IST) + timedelta(minutes=minutes_ahead)).isoformat()
+    now = datetime.now(IST)
+    target = now + timedelta(minutes=minutes_ahead)
+    # The date-filter tests query ?date=today, and the endpoint matches on
+    # substr(planned_start, 1, 10). Near midnight a plain +60min would roll
+    # into tomorrow and the task would never match "today" — clamp instead.
+    if target.date() > now.date():
+        target = now.replace(hour=23, minute=59, second=0, microsecond=0)
+    return target.isoformat()
 
 
 def test_create_and_list_roundtrip(client, auth):
